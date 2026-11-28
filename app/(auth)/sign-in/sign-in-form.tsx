@@ -30,6 +30,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { dashboardPath, isAppRole } from "@/lib/auth-role";
 
@@ -63,6 +64,7 @@ export function SignInForm() {
         ? String(result.data.user.role ?? "")
         : "";
 
+    toast.add({ title: "Signed in.", type: "success" });
     router.push(isAppRole(role) ? dashboardPath(role) : "/sign-up");
     router.refresh();
   }
@@ -79,7 +81,10 @@ export function SignInForm() {
     if (result.error) {
       setError(result.error.message ?? "Could not continue with Google.");
       setPending(null);
+      return;
     }
+
+    toast.add({ title: "Signed in.", type: "success" });
   }
 
   return (

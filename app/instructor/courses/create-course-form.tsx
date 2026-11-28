@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { createCourseSchema, type CreateCourseInput } from "@/zodschemas/course-schema";
 
@@ -55,6 +56,7 @@ function CourseFields({
 
     if (result?.error) {
       form.setError("root", { message: result.error });
+      toast.add({ title: result.error, type: "error" });
     }
   });
 

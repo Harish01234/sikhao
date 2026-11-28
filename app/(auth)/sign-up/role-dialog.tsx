@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import type { AppRole } from "@/lib/auth-role";
 
 import { chooseRole } from "./actions";
@@ -40,9 +41,11 @@ export function RoleDialog() {
     setError(null);
     setPending(role);
 
+    const notice = toast.add({ title: "Account ready.", type: "success" });
     const result = await chooseRole(role);
 
     if (result?.error) {
+      toast.close(notice);
       setError(result.error);
       setPending(null);
     }

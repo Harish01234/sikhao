@@ -2,8 +2,19 @@
 
 import * as React from "react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -103,10 +114,12 @@ export function UsersTable({
 
     if (result.error) {
       setError(result.error);
+      toast.add({ title: result.error, type: "error" });
       setPendingId(null);
       return;
     }
 
+    toast.add({ title: "Role updated.", type: "success" });
     setPendingId(null);
     await load({ search, page, role: roleFilter, status: statusFilter });
   }
@@ -119,10 +132,15 @@ export function UsersTable({
 
     if (result.error) {
       setError(result.error);
+      toast.add({ title: result.error, type: "error" });
       setPendingId(null);
       return;
     }
 
+    toast.add({
+      title: user.banned ? "Person restored." : "Person banned.",
+      type: "success",
+    });
     setPendingId(null);
     await load({ search, page, role: roleFilter, status: statusFilter });
   }
@@ -384,19 +402,46 @@ function BanButton({
   pending: boolean;
   onBan: (user: AdminUser) => void;
 }) {
+  const [open, setOpen] = React.useState(false);
+
   if (user.id === currentUserId) {
     return <span className="text-sm text-muted-foreground">You</span>;
   }
 
   return (
-    <Button
-      type="button"
-      variant={user.banned ? "outline" : "destructive"}
-      className="w-full md:w-auto"
-      disabled={pending}
-      onClick={() => onBan(user)}
-    >
-      {user.banned ? "Unban" : "Ban"}
-    </Button>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <Button
+        type="button"
+        variant={user.banned ? "outline" : "destructive"}
+        className="w-full md:w-auto"
+        disabled={pending}
+        onClick={() => setOpen(true)}
+      >
+        {user.banned ? "Unban" : "Ban"}
+      </Button>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{user.banned ? "Restore this person?" : "Ban this person?"}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {user.banned
+              ? `${user.name} will be able to sign in again.`
+              : `${user.name} will not be able to sign in.`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            variant={user.banned ? "outline" : "destructive"}
+            disabled={pending}
+            onClick={() => {
+              setOpen(false);
+              onBan(user);
+            }}
+          >
+            {user.banned ? "Unban" : "Ban"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

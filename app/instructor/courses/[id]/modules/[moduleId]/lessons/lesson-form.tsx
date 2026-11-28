@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import { scormFolder, scormZipKey, videoKey } from "@/lib/lesson-files";
 import { cn } from "@/lib/utils";
 import { lessonSchema, type LessonInput } from "@/zodschemas/lesson-schema";
@@ -89,24 +90,28 @@ function LessonFields({
     !typeChanged &&
     ((type === "video" && lesson?.hasVideo) || (type === "scorm" && lesson?.hasScorm));
 
+  function report(message: string | undefined) {
+    const text = message || "Something went wrong.";
+    form.setError("root", { message: text });
+    toast.add({ title: text, type: "error" });
+  }
+
   const onSubmit = form.handleSubmit(async (values) => {
     const file = fileRef.current?.files?.[0];
     form.clearErrors("root");
 
     if (!hasFile && !file) {
-      form.setError("root", {
-        message: values.type === "video" ? "Choose an MP4 video." : "Choose a SCORM zip.",
-      });
+      report(values.type === "video" ? "Choose an MP4 video." : "Choose a SCORM zip.");
       return;
     }
 
     if (file && values.type === "video" && !file.name.toLowerCase().endsWith(".mp4")) {
-      form.setError("root", { message: "Choose an MP4 video." });
+      report("Choose an MP4 video.");
       return;
     }
 
     if (file && values.type === "scorm" && !file.name.toLowerCase().endsWith(".zip")) {
-      form.setError("root", { message: "Choose a .zip SCORM package." });
+      report("Choose a .zip SCORM package.");
       return;
     }
 
@@ -127,7 +132,7 @@ function LessonFields({
         const upload = await prepareVideoUpload(courseId, moduleId, id);
 
         if ("error" in upload) {
-          form.setError("root", { message: upload.error });
+          report(upload.error);
           return;
         }
 
@@ -139,7 +144,7 @@ function LessonFields({
         const saved = await saveVideoLesson(courseId, moduleId, id, length);
 
         if ("error" in saved) {
-          form.setError("root", { message: saved.error });
+          report(saved.error);
           return;
         }
       }
@@ -148,7 +153,7 @@ function LessonFields({
         const upload = await prepareScormUpload(courseId, moduleId, id);
 
         if ("error" in upload) {
-          form.setError("root", { message: upload.error });
+          report(upload.error);
           return;
         }
 
@@ -163,7 +168,7 @@ function LessonFields({
         const saved = await saveScormLesson(courseId, moduleId, id);
 
         if ("error" in saved) {
-          form.setError("root", { message: saved.error });
+          report(saved.error);
           return;
         }
 
@@ -173,10 +178,11 @@ function LessonFields({
       }
 
       done = true;
+      toast.add({ title: "Lesson saved.", type: "success" });
       router.push(`/instructor/courses/${courseId}/modules/${moduleId}/lessons`);
       router.refresh();
     } catch (error) {
-      form.setError("root", { message: messageFrom(error) });
+      report(messageFrom(error));
     } finally {
       if (!done) {
         setPhase("idle");

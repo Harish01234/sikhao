@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { roleLabel, type AppRole } from "@/lib/auth-role";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,6 +82,7 @@ function AccountMenuContent({
 
   async function onLogout() {
     await authClient.signOut();
+    toast.add({ title: "Signed out.", type: "success" });
     router.push("/");
     router.refresh();
   }

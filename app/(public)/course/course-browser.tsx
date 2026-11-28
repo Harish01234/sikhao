@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
 import {
   Select,
   SelectContent,
@@ -88,10 +89,12 @@ export function CourseBrowser({
 
     if (!result.ok) {
       setEnrollError({ courseId, message: result.error })
+      toast.add({ title: result.error, type: "error" })
       setEnrollingId(null)
       return
     }
 
+    toast.add({ title: "Enrolled.", type: "success" })
     router.push("/learner/dashboard")
   }
 
