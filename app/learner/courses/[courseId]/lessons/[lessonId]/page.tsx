@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import { getMyLesson } from "./lesson"
+import { ScormPlayer } from "./scorm-player"
 import { VideoPlayer } from "./video-player"
 
 export const instant = false
@@ -41,12 +42,22 @@ export default async function LearnerLessonPage({
         {lesson.title}
       </h1>
       {lesson.type === "scorm" ? (
-        <Card className="rounded-2xl border border-border bg-card shadow-md ring-0">
-          <CardHeader>
-            <CardTitle>SCORM</CardTitle>
-            <CardDescription>The SCORM player is not ready yet.</CardDescription>
-          </CardHeader>
-        </Card>
+        lesson.entryPoint && lesson.scormVersion ? (
+          <ScormPlayer
+            lessonId={lessonId}
+            title={lesson.title}
+            entryPoint={lesson.entryPoint}
+            version={lesson.scormVersion}
+            progress={lesson.progress}
+          />
+        ) : (
+          <Card className="rounded-2xl border border-border bg-card shadow-md ring-0">
+            <CardHeader>
+              <CardTitle>SCORM</CardTitle>
+              <CardDescription>The SCORM package is not ready yet.</CardDescription>
+            </CardHeader>
+          </Card>
+        )
       ) : lesson.playbackUrl ? (
         <VideoPlayer url={lesson.playbackUrl} title={lesson.title} />
       ) : (

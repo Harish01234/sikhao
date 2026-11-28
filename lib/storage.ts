@@ -66,17 +66,26 @@ export async function deleteObject(key: string) {
 }
 
 export async function objectExists(key: string) {
+  const head = await objectHead(key);
+  return head !== null;
+}
+
+export async function objectHead(key: string) {
   try {
-    await storage.send(
+    const response = await storage.send(
       new HeadObjectCommand({
         Bucket: bucket(),
         Key: key,
       }),
     );
-    return true;
+
+    return {
+      size: response.ContentLength ?? 0,
+      contentType: response.ContentType ?? "application/octet-stream",
+    };
   } catch (error) {
     if (isMissingObject(error)) {
-      return false;
+      return null;
     }
 
     throw error;

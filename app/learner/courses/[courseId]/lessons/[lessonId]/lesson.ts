@@ -1,6 +1,8 @@
 import { getAuthSession } from "@/lib/auth-redirect"
 import { createPlaybackUrl } from "@/lib/storage"
 import { prisma } from "@/src/lib/prisma"
+import type { ScormPackageVersion } from "@/lib/scorm-manifest"
+import type { ScormProgressInput } from "@/zodschemas/scorm-progress-schema"
 
 export type MyVideoLesson = {
   title: string
@@ -11,6 +13,9 @@ export type MyVideoLesson = {
 export type MyScormLesson = {
   title: string
   type: "scorm"
+  entryPoint: string | null
+  scormVersion: ScormPackageVersion | null
+  progress: ScormProgressInput | null
 }
 
 export async function getMyLesson(
@@ -46,6 +51,21 @@ export async function getMyLesson(
       title: true,
       type: true,
       video: { select: { videoUrl: true } },
+      scorm: { select: { entryPoint: true, scormVersion: true } },
+      progress: {
+        where: { userId: session.user.id },
+        take: 1,
+        select: {
+          scormProgress: {
+            select: {
+              completionStatus: true,
+              score: true,
+              location: true,
+              suspendData: true,
+            },
+          },
+        },
+      },
     },
   })
 
@@ -54,7 +74,22 @@ export async function getMyLesson(
   }
 
   if (lesson.type === "scorm") {
-    return { title: lesson.title, type: "scorm" }
+    const saved = lesson.progress[0]?.scormProgress
+
+    return {
+      title: lesson.title,
+      type: "scorm",
+      entryPoint: lesson.scorm?.entryPoint ?? null,
+      scormVersion: lesson.scorm?.scormVersion ?? null,
+      progress: saved
+        ? {
+            completionStatus: saved.completionStatus,
+            score: saved.score === null ? null : Number(saved.score),
+            location: saved.location,
+            suspendData: saved.suspendData,
+          }
+        : null,
+    }
   }
 
   if (!lesson.video) {
