@@ -223,8 +223,10 @@ export async function saveScormLesson(courseId: string, moduleId: string, lesson
     return { error: "That lesson is not SCORM." };
   }
 
+  let stored: Awaited<ReturnType<typeof storeScormPackage>>;
+
   try {
-    const stored = await storeScormPackage(owned.lesson.id);
+    stored = await storeScormPackage(owned.lesson.id);
 
     await prisma.scormLesson.upsert({
       where: { lessonId: owned.lesson.id },
@@ -250,7 +252,12 @@ export async function saveScormLesson(courseId: string, moduleId: string, lesson
   }
 
   revalidatePath(lessonsPath(owned.course.id, owned.module.id));
-  return { ok: true };
+  return {
+    ok: true as const,
+    folder: stored.packageUrl,
+    entryPoint: stored.entryPoint,
+    fileCount: stored.fileCount,
+  };
 }
 
 export async function deleteLesson(courseId: string, moduleId: string, lessonId: string) {
@@ -333,6 +340,7 @@ async function storeScormPackage(lessonId: string) {
     packageUrl: folder,
     entryPoint,
     scormVersion: manifest.scormVersion,
+    fileCount: entries.length,
   };
 }
 

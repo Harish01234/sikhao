@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -11,8 +11,10 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { scormFolder, scormZipKey, videoKey } from "@/lib/lesson-files";
 import { cn } from "@/lib/utils";
 import { lessonSchema, type LessonInput } from "@/zodschemas/lesson-schema";
 
@@ -68,6 +70,11 @@ function LessonFields({
   const fileRef = useRef<HTMLInputElement>(null);
   const [lessonId, setLessonId] = useState(lesson?.id);
   const [phase, setPhase] = useState<"idle" | "saving" | "uploading" | "processing">("idle");
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+  const [videoPath, setVideoPath] = useState<string | null>(null);
+  const [scormStep, setScormStep] = useState<"upload" | "extract" | "done" | null>(null);
+  const [scormPaths, setScormPaths] = useState<{ folder: string; zipKey: string } | null>(null);
+  const [scormSaved, setScormSaved] = useState<{ fileCount: number; entryPoint: string } | null>(null);
   const form = useForm<LessonInput>({
     resolver: zodResolver(lessonSchema),
     mode: "onChange",
@@ -107,11 +114,15 @@ function LessonFields({
 
     try {
       setPhase("saving");
+      setUploadPercent(null);
+      setVideoPath(null);
+      setScormStep(null);
+      setScormPaths(null);
+      setScormSaved(null);
       const id = await saveLessonRow(courseId, moduleId, lessonId, values);
       setLessonId(id);
 
       if (file && values.type === "video") {
-        setPhase("uploading");
         const length = await readVideoLength(file);
         const upload = await prepareVideoUpload(courseId, moduleId, id);
 
@@ -120,7 +131,10 @@ function LessonFields({
           return;
         }
 
-        await putFile(upload.url, file, "video/mp4");
+        setVideoPath(videoKey(id));
+        setUploadPercent(0);
+        setPhase("uploading");
+        await putFile(upload.url, file, "video/mp4", setUploadPercent);
         setPhase("processing");
         const saved = await saveVideoLesson(courseId, moduleId, id, length);
 
@@ -131,7 +145,6 @@ function LessonFields({
       }
 
       if (file && values.type === "scorm") {
-        setPhase("uploading");
         const upload = await prepareScormUpload(courseId, moduleId, id);
 
         if ("error" in upload) {
@@ -139,7 +152,13 @@ function LessonFields({
           return;
         }
 
-        await putFile(upload.url, file, "application/zip");
+        setScormPaths({ folder: scormFolder(id), zipKey: scormZipKey(id) });
+        setScormStep("upload");
+        setUploadPercent(0);
+        setPhase("uploading");
+        await putFile(upload.url, file, "application/zip", setUploadPercent);
+        setUploadPercent(100);
+        setScormStep("extract");
         setPhase("processing");
         const saved = await saveScormLesson(courseId, moduleId, id);
 
@@ -147,6 +166,10 @@ function LessonFields({
           form.setError("root", { message: saved.error });
           return;
         }
+
+        setScormSaved({ fileCount: saved.fileCount, entryPoint: saved.entryPoint });
+        setScormStep("done");
+        await new Promise((resolve) => setTimeout(resolve, 1500));
       }
 
       done = true;
@@ -163,9 +186,13 @@ function LessonFields({
 
   const buttonLabel =
     phase === "uploading"
-      ? "Uploading..."
+      ? `Uploading... ${uploadPercent ?? 0}%`
       : phase === "processing"
-        ? "Saving file..."
+        ? type === "scorm"
+          ? scormStep === "done"
+            ? "Package saved"
+            : "Unzipping package..."
+          : "Saving file..."
         : phase === "saving"
           ? "Saving..."
           : lesson
@@ -216,6 +243,11 @@ function LessonFields({
                           if (fileRef.current) {
                             fileRef.current.value = "";
                           }
+                          setUploadPercent(null);
+                          setVideoPath(null);
+                          setScormStep(null);
+                          setScormPaths(null);
+                          setScormSaved(null);
                         }
                       }}
                     >
@@ -264,6 +296,22 @@ function LessonFields({
                 </p>
                 {form.formState.errors.root?.message ? (
                   <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>
+                ) : null}
+                {type === "video" && videoPath && uploadPercent !== null ? (
+                  <UploadProgress
+                    label="Sending the video to Backblaze"
+                    detail={`File: ${videoPath}`}
+                    percent={uploadPercent}
+                  />
+                ) : null}
+                {type === "scorm" && scormStep && scormPaths ? (
+                  <ScormUploadLog
+                    step={scormStep}
+                    percent={uploadPercent ?? 0}
+                    zipKey={scormPaths.zipKey}
+                    folder={scormPaths.folder}
+                    saved={scormSaved}
+                  />
                 ) : null}
               </div>
             </section>
@@ -337,16 +385,147 @@ function readVideoLength(file: File) {
   });
 }
 
-async function putFile(url: string, file: File, contentType: string) {
-  const response = await fetch(url, {
-    method: "PUT",
-    headers: { "Content-Type": contentType },
-    body: file,
-  });
+function putFile(
+  url: string,
+  file: File,
+  contentType: string,
+  onProgress: (percent: number) => void,
+) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable || event.total === 0) {
+        return;
+      }
 
-  if (!response.ok) {
-    throw new Error("The file could not be uploaded.");
-  }
+      onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        resolve();
+        return;
+      }
+
+      reject(new Error("The file could not be uploaded."));
+    };
+    xhr.onerror = () => {
+      reject(new Error("The file could not be uploaded."));
+    };
+    xhr.send(file);
+  });
+}
+
+function UploadProgress({
+  label,
+  detail,
+  percent,
+}: {
+  label: string;
+  detail: string;
+  percent: number;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/40 p-4">
+      <Progress value={percent}>
+        <ProgressLabel>{label}</ProgressLabel>
+        <ProgressValue>{() => `${percent}%`}</ProgressValue>
+      </Progress>
+      <p className="font-mono text-xs break-all text-muted-foreground">{detail}</p>
+    </div>
+  );
+}
+
+function ScormUploadLog({
+  step,
+  percent,
+  zipKey,
+  folder,
+  saved,
+}: {
+  step: "upload" | "extract" | "done";
+  percent: number;
+  zipKey: string;
+  folder: string;
+  saved: { fileCount: number; entryPoint: string } | null;
+}) {
+  const uploadState = step === "upload" ? "active" : "done";
+  const extractState = step === "upload" ? "waiting" : step === "extract" ? "active" : "done";
+
+  return (
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/40 p-4" aria-live="polite">
+      <ScormStep
+        number="1"
+        state={uploadState}
+        title="Sending the zip to Backblaze"
+        body={
+          uploadState === "active"
+            ? "The zip is leaving your browser and going to Backblaze."
+            : "The zip is in Backblaze."
+        }
+        path={`File: ${zipKey}`}
+      >
+        <Progress value={uploadState === "active" ? percent : 100}>
+          <ProgressLabel className="sr-only">Zip upload</ProgressLabel>
+          <ProgressValue>{() => `${uploadState === "active" ? percent : 100}%`}</ProgressValue>
+        </Progress>
+      </ScormStep>
+      <ScormStep
+        number="2"
+        state={extractState}
+        title="Unzipping and saving each file"
+        body={
+          extractState === "waiting"
+            ? "This starts after the zip arrives."
+            : extractState === "active"
+              ? "The server is opening the zip and saving each file into this folder."
+              : saved
+                ? `${saved.fileCount} files saved. The lesson starts at ${saved.entryPoint}.`
+                : "The files are saved in this folder."
+        }
+        path={`Folder: ${folder}`}
+      />
+    </div>
+  );
+}
+
+function ScormStep({
+  number,
+  state,
+  title,
+  body,
+  path,
+  children,
+}: {
+  number: string;
+  state: "waiting" | "active" | "done";
+  title: string;
+  body: string;
+  path: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex gap-3">
+      <span
+        className={cn(
+          "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium",
+          state === "active" && "bg-primary text-primary-foreground",
+          state === "done" && "bg-[oklch(from_var(--primary)_0.7_0.17_150)] text-primary-foreground",
+          state === "waiting" && "bg-muted text-muted-foreground",
+        )}
+      >
+        {state === "active" ? <Spinner className="size-3.5" /> : number}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="text-sm text-muted-foreground">{body}</p>
+        <p className="font-mono text-xs break-all text-foreground">{path}</p>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function messageFrom(error: unknown) {
