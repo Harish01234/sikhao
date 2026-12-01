@@ -51,6 +51,17 @@ export default async function LearnerCoursePage({
           Back to my courses
         </Link>
         <div className="flex flex-col gap-2">
+          <Badge
+            variant="outline"
+            className={cn(
+              "h-5 px-2 text-xs",
+              course.status === "completed"
+                ? "border-primary/30 bg-primary/10 text-primary"
+                : "border-border bg-muted text-muted-foreground",
+            )}
+          >
+            {course.status === "completed" ? "Completed" : "Active"}
+          </Badge>
           <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground">
             {course.title}
           </h1>
@@ -96,10 +107,23 @@ export default async function LearnerCoursePage({
                       {module.title}
                     </CardTitle>
                   </div>
-                  <p className="shrink-0 text-sm text-muted-foreground">
-                    {module.lessons.length}{" "}
-                    {module.lessons.length === 1 ? "lesson" : "lessons"}
-                  </p>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "h-5 px-2 text-xs",
+                        module.isCompleted
+                          ? "border-primary/30 bg-primary/10 text-primary"
+                          : "border-border bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {module.isCompleted ? "Completed" : "Not completed"}
+                    </Badge>
+                    <p className="text-sm text-muted-foreground">
+                      {module.lessons.length}{" "}
+                      {module.lessons.length === 1 ? "lesson" : "lessons"}
+                    </p>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="px-0">
@@ -118,6 +142,17 @@ export default async function LearnerCoursePage({
                         <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
                           {lesson.title}
                         </p>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "h-5 shrink-0 px-2 text-xs",
+                            lesson.isCompleted
+                              ? "border-primary/30 bg-primary/10 text-primary"
+                              : "border-border bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {lesson.isCompleted ? "Completed" : "Not completed"}
+                        </Badge>
                         <Badge
                           variant="outline"
                           className="hidden h-5 shrink-0 border-border bg-muted px-2 text-xs text-muted-foreground sm:inline-flex"

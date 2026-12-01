@@ -57,6 +57,21 @@ const statusFilterItems = [
 ];
 const pageSize = 10;
 
+const shownLoadErrors = new Set<string>();
+
+export function AdminLoadError({ message }: { message: string }) {
+  React.useEffect(() => {
+    if (shownLoadErrors.has(message)) {
+      return;
+    }
+
+    shownLoadErrors.add(message);
+    toast.add({ title: message, type: "error" });
+  }, [message]);
+
+  return <p className="text-sm text-destructive">{message}</p>;
+}
+
 export function UsersTable({
   initialUsers,
   initialTotal,
@@ -90,7 +105,9 @@ export function UsersTable({
     const result = await listUsers(next);
 
     if (!result.users || result.total === undefined || result.page === undefined) {
-      setError(result.error ?? "Could not load people.");
+      const message = result.error ?? "Could not load people.";
+      setError(message);
+      toast.add({ title: message, type: "error" });
       setLoading(false);
       return;
     }

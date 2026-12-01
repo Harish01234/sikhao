@@ -31,7 +31,7 @@ export async function findEnrolledScormLesson(lessonId: string) {
     select: { status: true },
   });
 
-  if (!enrollment || enrollment.status !== "active") {
+  if (!enrollment || (enrollment.status !== "active" && enrollment.status !== "completed")) {
     return null;
   }
 

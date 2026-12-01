@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { refreshEnrollment } from "@/lib/refresh-enrollment";
 import { findEnrolledScormLesson } from "@/lib/scorm-access";
 import { prisma } from "@/src/lib/prisma";
 import { scormProgressSchema } from "@/zodschemas/scorm-progress-schema";
@@ -69,6 +70,8 @@ export async function POST(
       suspendData: parsed.data.suspendData,
     },
   });
+
+  await refreshEnrollment(lesson.userId, lesson.lessonId);
 
   return saved(true);
 }

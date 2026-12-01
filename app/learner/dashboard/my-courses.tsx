@@ -99,9 +99,14 @@ export function MyCourses({ courses }: { courses: EnrolledCourse[] }) {
               <CardHeader className="gap-2 pt-4 pb-0">
                 <Badge
                   variant="outline"
-                  className="h-5 border-border bg-muted px-2 text-xs font-medium text-muted-foreground"
+                  className={cn(
+                    "h-5 px-2 text-xs font-medium",
+                    course.status === "completed"
+                      ? "border-primary/30 bg-primary/10 text-primary"
+                      : "border-border bg-muted text-muted-foreground",
+                  )}
                 >
-                  Active
+                  {course.status === "completed" ? "Completed" : "Active"}
                 </Badge>
                 <CardTitle className="line-clamp-2 text-lg font-semibold tracking-tight text-foreground">
                   {course.title}
@@ -111,6 +116,10 @@ export function MyCourses({ courses }: { courses: EnrolledCourse[] }) {
                 <CardDescription className="line-clamp-3 min-h-10 leading-6">
                   {course.description || "No description yet"}
                 </CardDescription>
+                <p className="text-sm text-muted-foreground">
+                  {course.completedLessonCount} of {course.lessonCount}{" "}
+                  {course.lessonCount === 1 ? "lesson" : "lessons"} completed
+                </p>
                 <div className="flex items-center gap-2">
                   <Avatar size="sm">
                     <AvatarFallback className="bg-primary/15 text-xs text-primary">
@@ -128,7 +137,7 @@ export function MyCourses({ courses }: { courses: EnrolledCourse[] }) {
                     "h-11 w-full rounded-lg bg-primary text-primary-foreground shadow-none transition-colors duration-200 hover:bg-primary/90",
                   )}
                 >
-                  Start course
+                  {course.status === "completed" ? "View course" : "Continue"}
                   <ArrowRight />
                 </Link>
               </CardFooter>

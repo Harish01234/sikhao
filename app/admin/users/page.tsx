@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getAuthSession } from "@/lib/auth-redirect";
 
 import { listUsers } from "./actions";
-import { UsersTable } from "./users-table";
+import { AdminLoadError, UsersTable } from "./users-table";
 
 export const instant = false;
 
@@ -21,7 +21,7 @@ export default async function AdminUsersPage() {
         </CardHeader>
         <CardContent>
           {"error" in result ? (
-            <p className="text-sm text-destructive">{result.error}</p>
+            <AdminLoadError message={result.error} />
           ) : (
             <UsersTable
               initialUsers={result.users}

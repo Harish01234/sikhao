@@ -2,7 +2,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardDescription,
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
+import { markVideoComplete } from "./actions"
 import { getMyLesson } from "./lesson"
 import { ScormPlayer } from "./scorm-player"
 import { VideoPlayer } from "./video-player"
@@ -59,7 +60,14 @@ export default async function LearnerLessonPage({
           </Card>
         )
       ) : lesson.playbackUrl ? (
-        <VideoPlayer url={lesson.playbackUrl} title={lesson.title} />
+        <div className="flex flex-col gap-4">
+          <VideoPlayer url={lesson.playbackUrl} title={lesson.title} />
+          <form action={markVideoComplete.bind(null, courseId, lessonId)}>
+            <Button type="submit" className="h-11" disabled={lesson.isCompleted}>
+              {lesson.isCompleted ? "Completed" : "Mark as completed"}
+            </Button>
+          </form>
+        </div>
       ) : (
         <Card className="rounded-2xl border border-border bg-card shadow-md ring-0">
           <CardHeader>

@@ -8,6 +8,7 @@ export type MyVideoLesson = {
   title: string
   type: "video"
   playbackUrl: string | null
+  isCompleted: boolean
 }
 
 export type MyScormLesson = {
@@ -38,7 +39,7 @@ export async function getMyLesson(
     select: { status: true },
   })
 
-  if (!enrollment || enrollment.status !== "active") {
+  if (!enrollment || (enrollment.status !== "active" && enrollment.status !== "completed")) {
     return null
   }
 
@@ -56,6 +57,7 @@ export async function getMyLesson(
         where: { userId: session.user.id },
         take: 1,
         select: {
+          isCompleted: true,
           scormProgress: {
             select: {
               completionStatus: true,
@@ -92,11 +94,13 @@ export async function getMyLesson(
     }
   }
 
+  const isCompleted = lesson.progress[0]?.isCompleted ?? false
+
   if (!lesson.video) {
-    return { title: lesson.title, type: "video", playbackUrl: null }
+    return { title: lesson.title, type: "video", playbackUrl: null, isCompleted }
   }
 
   const playbackUrl = await createPlaybackUrl(lesson.video.videoUrl)
 
-  return { title: lesson.title, type: "video", playbackUrl }
+  return { title: lesson.title, type: "video", playbackUrl, isCompleted }
 }
