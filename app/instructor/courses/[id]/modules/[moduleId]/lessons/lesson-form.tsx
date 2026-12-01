@@ -304,18 +304,12 @@ function LessonFields({
                   <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>
                 ) : null}
                 {type === "video" && videoPath && uploadPercent !== null ? (
-                  <UploadProgress
-                    label="Sending the video to Backblaze"
-                    detail={`File: ${videoPath}`}
-                    percent={uploadPercent}
-                  />
+                  <UploadProgress label="Uploading the file" percent={uploadPercent} />
                 ) : null}
                 {type === "scorm" && scormStep && scormPaths ? (
                   <ScormUploadLog
                     step={scormStep}
                     percent={uploadPercent ?? 0}
-                    zipKey={scormPaths.zipKey}
-                    folder={scormPaths.folder}
                     saved={scormSaved}
                   />
                 ) : null}
@@ -426,11 +420,9 @@ function putFile(
 
 function UploadProgress({
   label,
-  detail,
   percent,
 }: {
   label: string;
-  detail: string;
   percent: number;
 }) {
   return (
@@ -439,7 +431,6 @@ function UploadProgress({
         <ProgressLabel>{label}</ProgressLabel>
         <ProgressValue>{() => `${percent}%`}</ProgressValue>
       </Progress>
-      <p className="font-mono text-xs break-all text-muted-foreground">{detail}</p>
     </div>
   );
 }
@@ -447,14 +438,10 @@ function UploadProgress({
 function ScormUploadLog({
   step,
   percent,
-  zipKey,
-  folder,
   saved,
 }: {
   step: "upload" | "extract" | "done";
   percent: number;
-  zipKey: string;
-  folder: string;
   saved: { fileCount: number; entryPoint: string } | null;
 }) {
   const uploadState = step === "upload" ? "active" : "done";
@@ -465,13 +452,12 @@ function ScormUploadLog({
       <ScormStep
         number="1"
         state={uploadState}
-        title="Sending the zip to Backblaze"
+        title="Uploading the file"
         body={
           uploadState === "active"
-            ? "The zip is leaving your browser and going to Backblaze."
-            : "The zip is in Backblaze."
+            ? "The package is leaving your browser."
+            : "The package has been uploaded."
         }
-        path={`File: ${zipKey}`}
       >
         <Progress value={uploadState === "active" ? percent : 100}>
           <ProgressLabel className="sr-only">Zip upload</ProgressLabel>
@@ -481,17 +467,16 @@ function ScormUploadLog({
       <ScormStep
         number="2"
         state={extractState}
-        title="Unzipping and saving each file"
+        title="Saving the lesson"
         body={
           extractState === "waiting"
-            ? "This starts after the zip arrives."
+            ? "This starts after the package is uploaded."
             : extractState === "active"
-              ? "The server is opening the zip and saving each file into this folder."
+              ? "The lesson files are being saved."
               : saved
-                ? `${saved.fileCount} files saved. The lesson starts at ${saved.entryPoint}.`
-                : "The files are saved in this folder."
+                ? `${saved.fileCount} files saved. The lesson is ready.`
+                : "The lesson is saved."
         }
-        path={`Folder: ${folder}`}
       />
     </div>
   );
@@ -502,14 +487,12 @@ function ScormStep({
   state,
   title,
   body,
-  path,
   children,
 }: {
   number: string;
   state: "waiting" | "active" | "done";
   title: string;
   body: string;
-  path: string;
   children?: ReactNode;
 }) {
   return (
@@ -518,7 +501,7 @@ function ScormStep({
         className={cn(
           "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium",
           state === "active" && "bg-primary text-primary-foreground",
-          state === "done" && "bg-[oklch(from_var(--primary)_0.7_0.17_150)] text-primary-foreground",
+          state === "done" && "bg-primary text-primary-foreground",
           state === "waiting" && "bg-muted text-muted-foreground",
         )}
       >
@@ -527,7 +510,6 @@ function ScormStep({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="text-sm font-medium text-foreground">{title}</p>
         <p className="text-sm text-muted-foreground">{body}</p>
-        <p className="font-mono text-xs break-all text-foreground">{path}</p>
         {children}
       </div>
     </div>

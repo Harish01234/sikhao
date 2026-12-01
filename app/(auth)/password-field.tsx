@@ -9,6 +9,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function PasswordField({
   id,
@@ -22,6 +23,7 @@ export function PasswordField({
   minLength?: number;
 }) {
   const [visible, setVisible] = React.useState(false);
+  const label = visible ? "Hide password" : "Show password";
 
   return (
     <InputGroup className="h-10">
@@ -39,14 +41,23 @@ export function PasswordField({
         required
       />
       <InputGroupAddon align="inline-end">
-        <InputGroupButton
-          size="icon-xs"
-          aria-label={visible ? "Hide password" : "Show password"}
-          aria-pressed={visible}
-          onClick={() => setVisible((current) => !current)}
-        >
-          {visible ? <EyeOff /> : <Eye />}
-        </InputGroupButton>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label={label}
+                  aria-pressed={visible}
+                  onClick={() => setVisible((current) => !current)}
+                />
+              }
+            >
+              {visible ? <EyeOff /> : <Eye />}
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </InputGroupAddon>
     </InputGroup>
   );

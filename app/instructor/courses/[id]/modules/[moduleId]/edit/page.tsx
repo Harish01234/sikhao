@@ -24,7 +24,7 @@ export default async function EditModulePage({
   }
 
   return (
-    <CourseScreen back={{ href: `/instructor/courses/${course.id}/modules`, label: "Back" }}>
+    <CourseScreen back={{ href: `/instructor/courses/${course.id}/modules`, label: "Back to modules" }}>
       <div className="mx-auto w-full max-w-xl">
         <ModuleForm
           courseId={course.id}

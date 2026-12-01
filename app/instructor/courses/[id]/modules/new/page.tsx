@@ -17,7 +17,7 @@ export default async function NewModulePage({
   const course = await requireOwnedCourse(id);
 
   return (
-    <CourseScreen back={{ href: `/instructor/courses/${course.id}/modules`, label: "Back" }}>
+    <CourseScreen back={{ href: `/instructor/courses/${course.id}/modules`, label: "Back to modules" }}>
       <div className="mx-auto w-full max-w-xl">
         <ModuleForm key={draft ?? "new"} courseId={course.id} />
       </div>

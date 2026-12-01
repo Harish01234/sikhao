@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,9 @@ import { createCourse, updateCourse } from "./actions";
 
 const fieldClass =
   "h-11 rounded-lg bg-input/30 transition-colors duration-150 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50 aria-invalid:border-destructive";
+
+const areaClass =
+  "min-h-24 rounded-lg bg-input/30 transition-colors duration-150 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50 aria-invalid:border-destructive";
 
 export function CreateCourseForm({
   course,
@@ -80,7 +84,7 @@ function CourseFields({
                   <FormItem>
                     <FormLabel>Title</FormLabel>
                     <FormControl>
-                      <Input className={fieldClass} {...field} />
+                      <Input className={fieldClass} placeholder="Course title" {...field} />
                     </FormControl>
                     <FormDescription>The name learners will see.</FormDescription>
                     <FormMessage />
@@ -94,7 +98,11 @@ function CourseFields({
                   <FormItem>
                     <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <Input className={fieldClass} {...field} />
+                      <Textarea
+                        className={areaClass}
+                        placeholder="A short line about this course"
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>Optional. A short line about this course.</FormDescription>
                     <FormMessage />
@@ -116,6 +124,7 @@ function CourseFields({
                         min="0"
                         step="0.01"
                         className={fieldClass}
+                        placeholder="0"
                         name={field.name}
                         ref={field.ref}
                         value={typeof field.value === "number" && !Number.isNaN(field.value) ? field.value : ""}
@@ -125,7 +134,7 @@ function CourseFields({
                         }
                       />
                     </FormControl>
-                    <FormDescription>Use 0 for a free course.</FormDescription>
+                    <FormDescription>Amount in INR. Use 0 for a free course.</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

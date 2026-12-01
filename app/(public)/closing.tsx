@@ -11,7 +11,7 @@ export function Closing() {
           Ready when you are.
         </h2>
         <p className="mt-3 max-w-md text-primary-foreground/80">
-          Join Sikhao and learn, or teach.
+          Create an account, then choose learn or teach.
         </p>
         <Link
           href="/sign-up"

@@ -53,7 +53,7 @@ export function ScormPlayer({
 
   if (!ready) {
     return (
-      <div className="flex h-[70vh] min-h-96 w-full items-center justify-center rounded-2xl border border-border bg-card shadow-md">
+      <div className="flex h-[60vh] min-h-64 w-full items-center justify-center rounded-2xl border border-border bg-card shadow-md sm:h-[70vh] sm:min-h-96">
         <Spinner />
       </div>
     )
@@ -63,7 +63,7 @@ export function ScormPlayer({
     <iframe
       title={title}
       src={scormSrc(lessonId, entryPoint)}
-      className="h-[70vh] min-h-96 w-full rounded-2xl border border-border bg-card shadow-md"
+      className="h-[60vh] min-h-64 w-full rounded-2xl border border-border bg-card shadow-md sm:h-[70vh] sm:min-h-96"
     />
   )
 }

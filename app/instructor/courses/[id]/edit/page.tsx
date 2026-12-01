@@ -30,7 +30,7 @@ export default async function EditCoursePage({
 
   return (
     <CourseScreen
-      back={{ href: "/instructor/courses", label: "Back" }}
+      back={{ href: "/instructor/courses", label: "Back to courses" }}
       next={{ href: `/instructor/courses/${course.id}/modules`, label: "Next: Modules" }}
     >
       <div className="mx-auto w-full max-w-xl">

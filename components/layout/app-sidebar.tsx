@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboardIcon } from "lucide-react"
+import { BookOpen, LayoutDashboardIcon, Users } from "lucide-react"
 
 import { AccountMenu, type AccountUser } from "@/components/layout/account-menu"
 import { BrandLogo } from "@/components/layout/brand-logo"
@@ -23,6 +23,18 @@ import {
 } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
+function navIcon(title: string) {
+  if (title === "Courses") {
+    return BookOpen
+  }
+
+  if (title === "People") {
+    return Users
+  }
+
+  return LayoutDashboardIcon
+}
+
 export type AppNavItem = {
   title: string
   href: string
@@ -39,19 +51,40 @@ export function AppShell({
   user: AccountUser
   children: React.ReactNode
 }) {
+  const pathname = usePathname()
+
   return (
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar label={label} items={items} user={user} />
         <SidebarInset>
-          <header className="flex h-14 shrink-0 items-center border-b border-border bg-background px-4">
+          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-4">
             <SidebarTrigger />
+            <p className="truncate text-sm font-medium text-foreground">
+              {sectionName(pathname)}
+            </p>
           </header>
           {children}
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>
   )
+}
+
+function sectionName(pathname: string) {
+  if (pathname.startsWith("/learner")) {
+    return "My courses"
+  }
+
+  if (pathname.startsWith("/admin/users")) {
+    return "People"
+  }
+
+  if (pathname.startsWith("/instructor/courses")) {
+    return "Courses"
+  }
+
+  return "Dashboard"
 }
 
 function AppSidebar({
@@ -89,6 +122,8 @@ function AppSidebar({
                   pathname === item.href ||
                   pathname.startsWith(`${item.href}/`)
 
+                const Icon = navIcon(item.title)
+
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
@@ -96,7 +131,7 @@ function AppSidebar({
                       tooltip={item.title}
                       render={<Link href={item.href} />}
                     >
-                      <LayoutDashboardIcon />
+                      <Icon />
                       <span>{item.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -106,8 +141,8 @@ function AppSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
-        <ThemeToggle />
+      <SidebarFooter className="gap-1">
+        <ThemeToggle layout="sidebar" />
         <AccountMenu user={user} trigger="sidebar" />
       </SidebarFooter>
     </Sidebar>

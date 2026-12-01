@@ -1,5 +1,3 @@
-import { GripVertical } from "lucide-react";
-
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -10,7 +8,6 @@ import {
 } from "@/components/ui/card";
 import { requireOwnedCourse } from "../course-access";
 import { prisma } from "@/src/lib/prisma";
-import { cn } from "@/lib/utils";
 
 import { CourseScreen } from "../course-screen";
 import { ModuleCardActions } from "./module-card-actions";
@@ -45,12 +42,12 @@ export default async function ModulesPage({
 
   return (
     <CourseScreen
-      back={{ href: `/instructor/courses/${course.id}/edit`, label: "Back" }}
+      back={{ href: `/instructor/courses/${course.id}/edit`, label: "Back to course" }}
       next={
         firstModule
           ? {
               href: `/instructor/courses/${course.id}/modules/${firstModule.id}/lessons`,
-              label: "Next: Lessons",
+              label: `Next: ${firstModule.title}`,
             }
           : undefined
       }
@@ -64,6 +61,9 @@ export default async function ModulesPage({
                 ? "Add the first section of this course."
                 : `${modules.length} ${modules.length === 1 ? "module" : "modules"}`}
             </p>
+            <p className="text-sm text-muted-foreground">
+              A module is a draft until each lesson has its file.
+            </p>
           </div>
           <NewModuleButton courseId={course.id} />
         </div>
@@ -73,6 +73,9 @@ export default async function ModulesPage({
               <CardTitle>No modules yet</CardTitle>
               <CardDescription>Add the first section of this course.</CardDescription>
             </CardHeader>
+            <CardContent>
+              <NewModuleButton courseId={course.id} />
+            </CardContent>
           </Card>
         ) : (
           <div className="flex flex-col gap-4">
@@ -86,8 +89,7 @@ export default async function ModulesPage({
                 <Card key={module.id} className={pathCardClass}>
                   <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
-                      <GripVertical aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-sm font-semibold text-[color-mix(in_oklab,var(--primary),white_60%)]">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-sm font-semibold text-primary">
                         {index + 1}
                       </span>
                       <div className="min-w-0">
@@ -118,14 +120,7 @@ export default async function ModulesPage({
 
 function StatusBadge({ published }: { published: boolean }) {
   return (
-    <Badge
-      className={cn(
-        "h-6 border-transparent px-2",
-        published
-          ? "bg-[oklch(from_var(--primary)_0.7_0.17_150)] text-primary-foreground"
-          : "bg-muted text-muted-foreground",
-      )}
-    >
+    <Badge variant={published ? "default" : "secondary"}>
       {published ? "Published" : "Draft"}
     </Badge>
   );

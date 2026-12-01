@@ -55,12 +55,12 @@ export function ModuleCardActions({
 
   return (
     <div className="flex flex-col items-stretch gap-2 sm:items-end">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
         <Link
           href={`/instructor/courses/${courseId}/modules/${moduleId}/lessons`}
           className={cn(
             buttonVariants(),
-            "h-11 bg-primary hover:bg-primary hover:brightness-125",
+            "h-11 w-full bg-primary hover:bg-primary hover:brightness-125 sm:w-auto",
           )}
         >
           Lessons
@@ -69,9 +69,10 @@ export function ModuleCardActions({
         <Link
           href={`/instructor/courses/${courseId}/modules/${moduleId}/edit`}
           aria-label={`Edit ${title}`}
-          className={cn(buttonVariants({ variant: "outline" }), "size-11")}
+          className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full sm:w-auto")}
         >
           <Pencil />
+          Edit
         </Link>
         <AlertDialog open={open} onOpenChange={setOpen}>
           <Button
@@ -80,9 +81,10 @@ export function ModuleCardActions({
             aria-label={`Delete ${title}`}
             disabled={pending}
             onClick={() => setOpen(true)}
-            className="size-11 text-foreground transition-colors duration-150 hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+            className="h-11 w-full text-foreground transition-colors duration-150 hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive sm:w-auto"
           >
             <Trash2 />
+            Delete
           </Button>
           <AlertDialogContent>
             <AlertDialogHeader>

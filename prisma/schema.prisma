@@ -208,3 +208,5 @@ model ScormProgress {
 
   @@map("scorm_progress")
 }
+
+

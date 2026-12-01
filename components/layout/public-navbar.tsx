@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { MenuIcon } from "lucide-react"
 
 import { AccountMenu, type AccountUser } from "@/components/layout/account-menu"
@@ -20,6 +21,8 @@ import { isAppRole } from "@/lib/auth-role"
 import { cn } from "@/lib/utils"
 
 export function PublicNavbar() {
+  const pathname = usePathname()
+  const coursesCurrent = pathname === "/course" || pathname.startsWith("/course/")
   const [open, setOpen] = React.useState(false)
   const { data: session, isPending } = authClient.useSession()
   const user = !isPending && session ? accountUser(session.user) : null
@@ -33,7 +36,11 @@ export function PublicNavbar() {
         <div className="hidden items-center gap-2 md:flex">
           <Link
             href="/course"
-            className="px-2.5 text-sm font-medium text-foreground"
+            aria-current={coursesCurrent ? "page" : undefined}
+            className={cn(
+              "px-2.5 text-sm font-medium",
+              coursesCurrent ? "text-primary" : "text-foreground",
+            )}
           >
             Courses
           </Link>
@@ -75,8 +82,13 @@ export function PublicNavbar() {
               <nav className="flex flex-col gap-2 px-4">
                 <Link
                   href="/course"
+                  aria-current={coursesCurrent ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={cn(buttonVariants({ variant: "ghost" }), "justify-start")}
+                  className={cn(
+                    buttonVariants({ variant: "ghost" }),
+                    "justify-start",
+                    coursesCurrent && "text-primary",
+                  )}
                 >
                   Courses
                 </Link>

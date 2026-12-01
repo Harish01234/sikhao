@@ -92,7 +92,7 @@ export function SignInForm() {
       <CardHeader>
         <CardTitle>Sign in</CardTitle>
         <CardDescription>
-          Use your email or Google. Your role is already saved.
+          Use the email and password for this account. New here? Sign up.
         </CardDescription>
       </CardHeader>
       <CardContent>

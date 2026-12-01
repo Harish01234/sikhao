@@ -77,10 +77,10 @@ export function Footer() {
             href={`mailto:${contact.email}`}
             className="break-all text-muted-foreground"
           >
-            {contact.email}
+            Email {contact.email}
           </a>
           <a href={`tel:${contact.phone}`} className="text-muted-foreground">
-            {contact.phone}
+            Phone {contact.phone}
           </a>
         </div>
         <div className="flex flex-wrap gap-2">

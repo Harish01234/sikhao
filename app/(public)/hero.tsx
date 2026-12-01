@@ -29,6 +29,9 @@ export function Hero() {
           Start teaching
         </Link>
       </div>
+      <p className="mt-3 max-w-md text-sm text-muted-foreground">
+        You choose learn or teach on the sign-up page.
+      </p>
     </section>
   )
 }

@@ -36,7 +36,7 @@ export default async function EditLessonPage({
     <CourseScreen
       back={{
         href: `/instructor/courses/${course.id}/modules/${module.id}/lessons`,
-        label: "Back",
+        label: "Back to lessons",
       }}
     >
       <div className="mx-auto w-full max-w-xl">

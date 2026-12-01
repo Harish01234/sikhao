@@ -60,7 +60,7 @@ export default async function LearnerCoursePage({
                 : "border-border bg-muted text-muted-foreground",
             )}
           >
-            {course.status === "completed" ? "Completed" : "Active"}
+            {course.status === "completed" ? "Completed" : "In progress"}
           </Badge>
           <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground">
             {course.title}
@@ -98,16 +98,16 @@ export default async function LearnerCoursePage({
               className="gap-0 overflow-hidden rounded-2xl border border-border bg-card py-0 shadow-md ring-0"
             >
               <CardHeader className="border-b border-border py-4">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-muted-foreground">
                       Module {index + 1}
                     </p>
-                    <CardTitle className="truncate text-lg font-semibold text-foreground">
+                    <CardTitle className="text-lg font-semibold text-balance text-foreground">
                       {module.title}
                     </CardTitle>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge
                       variant="outline"
                       className={cn(
@@ -117,7 +117,7 @@ export default async function LearnerCoursePage({
                           : "border-border bg-muted text-muted-foreground",
                       )}
                     >
-                      {module.isCompleted ? "Completed" : "Not completed"}
+                      {module.isCompleted ? "Completed" : "In progress"}
                     </Badge>
                     <p className="text-sm text-muted-foreground">
                       {module.lessons.length}{" "}
@@ -134,40 +134,46 @@ export default async function LearnerCoursePage({
                     {module.lessons.map((lesson, lessonIndex) => (
                       <div
                         key={lesson.id}
-                        className="flex items-center gap-4 px-4 py-3"
+                        className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center"
                       >
-                        <span className="w-5 shrink-0 text-sm text-muted-foreground">
-                          {lessonIndex + 1}
-                        </span>
-                        <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                          {lesson.title}
-                        </p>
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "h-5 shrink-0 px-2 text-xs",
-                            lesson.isCompleted
-                              ? "border-primary/30 bg-primary/10 text-primary"
-                              : "border-border bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {lesson.isCompleted ? "Completed" : "Not completed"}
-                        </Badge>
-                        <Badge
-                          variant="outline"
-                          className="hidden h-5 shrink-0 border-border bg-muted px-2 text-xs text-muted-foreground sm:inline-flex"
-                        >
-                          {lesson.type === "video" ? "Video" : "SCORM"}
-                        </Badge>
+                        <div className="flex min-w-0 items-start gap-3 sm:flex-1 sm:items-center">
+                          <span className="w-5 shrink-0 pt-0.5 text-sm text-muted-foreground sm:pt-0">
+                            {lessonIndex + 1}
+                          </span>
+                          <div className="flex min-w-0 flex-1 flex-col gap-2">
+                            <p className="text-sm font-medium text-balance text-foreground">
+                              {lesson.title}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "h-5 px-2 text-xs",
+                                  lesson.isCompleted
+                                    ? "border-primary/30 bg-primary/10 text-primary"
+                                    : "border-border bg-muted text-muted-foreground",
+                                )}
+                              >
+                                {lesson.isCompleted ? "Completed" : "In progress"}
+                              </Badge>
+                              <Badge
+                                variant="outline"
+                                className="h-5 border-border bg-muted px-2 text-xs text-muted-foreground"
+                              >
+                                {lesson.type === "video" ? "Video" : "SCORM"}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
                         <Link
                           href={`/learner/courses/${course.id}/lessons/${lesson.id}`}
-                          aria-label={`Play ${lesson.title}`}
                           className={cn(
-                            buttonVariants({ size: "icon" }),
-                            "size-10 shrink-0 rounded-full bg-primary text-primary-foreground shadow-none hover:bg-primary/90",
+                            buttonVariants(),
+                            "h-11 w-full bg-primary text-primary-foreground shadow-none hover:bg-primary/90 sm:w-auto",
                           )}
                         >
                           <Play className="size-4 fill-current" />
+                          Open lesson
                         </Link>
                       </div>
                     ))}

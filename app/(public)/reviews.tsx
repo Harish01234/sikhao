@@ -4,6 +4,7 @@ import Autoplay from "embla-carousel-autoplay"
 import { StarIcon } from "lucide-react"
 
 import { reviews } from "@/demodata/review"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -17,8 +18,36 @@ import {
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  useCarousel,
 } from "@/components/ui/carousel"
 import { cn } from "@/lib/utils"
+
+function ReviewControls() {
+  const { scrollPrev, scrollNext, canScrollPrev, canScrollNext } = useCarousel()
+
+  return (
+    <div className="mt-4 flex gap-2 md:hidden">
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 flex-1"
+        onClick={scrollPrev}
+        disabled={!canScrollPrev}
+      >
+        Previous
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 flex-1"
+        onClick={scrollNext}
+        disabled={!canScrollNext}
+      >
+        Next
+      </Button>
+    </div>
+  )
+}
 
 function Stars({ count }: { count: number }) {
   return (
@@ -75,8 +104,9 @@ export function Reviews() {
               </CarouselItem>
             ))}
           </CarouselContent>
-          <CarouselPrevious className="left-1 md:-left-12" />
-          <CarouselNext className="right-1 md:-right-12" />
+          <CarouselPrevious className="hidden md:inline-flex" />
+          <CarouselNext className="hidden md:inline-flex" />
+          <ReviewControls />
         </Carousel>
       </div>
     </section>

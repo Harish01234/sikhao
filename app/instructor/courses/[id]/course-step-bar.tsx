@@ -44,7 +44,7 @@ export function CourseStepBar({
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8">
         <div className="flex flex-col items-center gap-2 text-center">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Creating course
+            Editing course
           </p>
           <h1 className="text-3xl font-bold text-balance text-foreground">{courseTitle}</h1>
         </div>
@@ -91,6 +91,11 @@ export function CourseStepBar({
               );
             })}
           </ol>
+          {steps[2]?.href ? null : (
+            <p className="mt-4 text-center text-sm text-muted-foreground">
+              Open a module to add its lessons.
+            </p>
+          )}
         </nav>
       </div>
     </div>

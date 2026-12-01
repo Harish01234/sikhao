@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { ImageIcon, SearchIcon } from "lucide-react"
+import { SearchIcon } from "lucide-react"
 
 import { enrollInCourse, listCourses } from "@/app/(public)/course/actions"
 import { Badge } from "@/components/ui/badge"
@@ -145,6 +145,7 @@ export function CourseBrowser({
             id="course-search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by title"
             className="h-11 bg-background"
           />
         </div>
@@ -197,10 +198,11 @@ export function CourseBrowser({
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
             <Card key={course.id} className={cardClass}>
-              <div className="relative flex h-44 flex-col items-center justify-center gap-2 bg-muted text-muted-foreground">
+              <div className="relative flex h-44 flex-col items-center justify-center bg-muted text-muted-foreground">
                 <div className="absolute inset-0 bg-primary/10" />
-                <ImageIcon className="relative size-8" aria-hidden="true" />
-                <span className="relative text-xs">Placeholder</span>
+                <span className="relative flex size-14 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground">
+                  {course.title.trim().charAt(0).toUpperCase() || "?"}
+                </span>
                 <Badge
                   className={
                     course.price === 0
@@ -240,6 +242,9 @@ export function CourseBrowser({
                     "Enroll"
                   )}
                 </Button>
+                <p className="text-sm text-muted-foreground">
+                  After enrolling, the course opens from My courses.
+                </p>
                 {enrollError?.courseId === course.id ? (
                   <p className="text-sm text-destructive">{enrollError.message}</p>
                 ) : null}

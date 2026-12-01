@@ -1,15 +1,15 @@
 const steps = [
   {
     title: "Join",
-    text: "Create a free account.",
+    text: "Create an account.",
   },
   {
     title: "Choose",
-    text: "Learn a course, or teach one.",
+    text: "Choose learn or teach.",
   },
   {
     title: "Start",
-    text: "Open a lesson, or publish your first course.",
+    text: "Open a lesson, or make a course.",
   },
 ]
 

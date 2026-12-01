@@ -39,18 +39,23 @@ export default async function LearnerLessonPage({
         <ArrowLeft />
         Back to course
       </Link>
-      <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground">
+      <h1 className="font-heading text-3xl font-bold tracking-tight text-balance text-foreground">
         {lesson.title}
       </h1>
       {lesson.type === "scorm" ? (
         lesson.entryPoint && lesson.scormVersion ? (
-          <ScormPlayer
-            lessonId={lessonId}
-            title={lesson.title}
-            entryPoint={lesson.entryPoint}
-            version={lesson.scormVersion}
-            progress={lesson.progress}
-          />
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">
+              Progress is saved as you use the lesson.
+            </p>
+            <ScormPlayer
+              lessonId={lessonId}
+              title={lesson.title}
+              entryPoint={lesson.entryPoint}
+              version={lesson.scormVersion}
+              progress={lesson.progress}
+            />
+          </div>
         ) : (
           <Card className="rounded-2xl border border-border bg-card shadow-md ring-0">
             <CardHeader>
@@ -61,6 +66,9 @@ export default async function LearnerLessonPage({
         )
       ) : lesson.playbackUrl ? (
         <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">
+            Watch the video, then use Mark as completed.
+          </p>
           <VideoPlayer url={lesson.playbackUrl} title={lesson.title} />
           <form action={markVideoComplete.bind(null, courseId, lessonId)}>
             <Button type="submit" className="h-11" disabled={lesson.isCompleted}>

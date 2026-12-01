@@ -63,6 +63,9 @@ export default async function InstructorCoursesPage() {
               <CardTitle>No courses yet</CardTitle>
               <CardDescription>Create your first course to get started.</CardDescription>
             </CardHeader>
+            <CardContent>
+              <NewCourseButton />
+            </CardContent>
           </Card>
         ) : (
           <div className="flex flex-col gap-4">

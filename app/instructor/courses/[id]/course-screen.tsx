@@ -35,7 +35,7 @@ export function CourseScreen({
                 href={next.href}
                 className={cn(
                   buttonVariants(),
-                  "h-12 w-full bg-primary hover:bg-primary hover:brightness-125 sm:w-auto",
+                  "h-auto min-h-12 w-full whitespace-normal bg-primary py-2 text-center hover:bg-primary hover:brightness-125 sm:w-auto",
                 )}
               >
                 {next.label}

@@ -71,11 +71,13 @@ function AccountMenuContent({
   side,
   align,
   showIdentity,
+  matchTrigger = false,
 }: {
   user: AccountUser;
   side: "top" | "bottom";
   align: "start" | "end";
   showIdentity: boolean;
+  matchTrigger?: boolean;
 }) {
   const router = useRouter();
   const label = user.role ? roleLabel(user.role) : null;
@@ -93,7 +95,7 @@ function AccountMenuContent({
       side={side}
       align={align}
       sideOffset={8}
-      className="w-72!"
+      className={matchTrigger ? "w-(--anchor-width)" : "w-72"}
     >
       <DropdownMenuGroup>
         <DropdownMenuLabel className="px-2 py-2 font-normal">
@@ -183,6 +185,7 @@ export function AccountMenu({
               side="top"
               align="start"
               showIdentity={false}
+              matchTrigger
             />
           </DropdownMenu>
         </SidebarMenuItem>
@@ -225,10 +228,15 @@ export function AccountMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon" aria-label="Account menu" />
+          <Button
+            variant="ghost"
+            className="h-auto max-w-48 gap-2 px-2"
+            aria-label="Account menu"
+          />
         }
       >
         <UserAvatar user={user} />
+        <span className="truncate text-sm font-medium">{name}</span>
       </DropdownMenuTrigger>
       <AccountMenuContent user={user} side="bottom" align="end" showIdentity />
     </DropdownMenu>

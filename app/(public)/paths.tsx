@@ -37,7 +37,11 @@ export function Paths() {
               <CardTitle className="text-xl">{path.title}</CardTitle>
               <CardDescription>{path.text}</CardDescription>
             </CardHeader>
-            <CardContent />
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                You choose this on the sign-up page.
+              </p>
+            </CardContent>
             <CardFooter>
               <Link
                 href="/sign-up"

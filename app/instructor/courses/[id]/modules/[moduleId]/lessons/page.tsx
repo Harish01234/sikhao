@@ -1,6 +1,4 @@
 import { redirect } from "next/navigation";
-import { GripVertical } from "lucide-react";
-
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -11,7 +9,6 @@ import {
 } from "@/components/ui/card";
 import { requireOwnedCourse } from "../../../course-access";
 import { prisma } from "@/src/lib/prisma";
-import { cn } from "@/lib/utils";
 
 import { CourseScreen } from "../../../course-screen";
 import { LessonCardActions } from "./lesson-card-actions";
@@ -44,7 +41,7 @@ export default async function LessonsPage({
   });
 
   return (
-    <CourseScreen back={{ href: `/instructor/courses/${course.id}/modules`, label: "Back" }}>
+    <CourseScreen back={{ href: `/instructor/courses/${course.id}/modules`, label: "Back to modules" }}>
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-2">
@@ -53,6 +50,9 @@ export default async function LessonsPage({
               {lessons.length === 0
                 ? "Add the first lesson in this module."
                 : `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}`}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              A lesson is a draft until its file is saved.
             </p>
           </div>
           <NewLessonButton courseId={course.id} moduleId={module.id} />
@@ -63,6 +63,9 @@ export default async function LessonsPage({
               <CardTitle>No lessons yet</CardTitle>
               <CardDescription>Add a video or a SCORM package to this module.</CardDescription>
             </CardHeader>
+            <CardContent>
+              <NewLessonButton courseId={course.id} moduleId={module.id} />
+            </CardContent>
           </Card>
         ) : (
           <div className="flex flex-col gap-4">
@@ -81,8 +84,7 @@ export default async function LessonsPage({
                 <Card key={lesson.id} className={pathCardClass}>
                   <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
-                      <GripVertical aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-sm font-semibold text-[color-mix(in_oklab,var(--primary),white_60%)]">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-sm font-semibold text-primary">
                         {index + 1}
                       </span>
                       <div className="min-w-0">
@@ -91,14 +93,7 @@ export default async function LessonsPage({
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                      <Badge
-                        className={cn(
-                          "h-6 border-transparent px-2",
-                          published
-                            ? "bg-[oklch(from_var(--primary)_0.7_0.17_150)] text-primary-foreground"
-                            : "bg-muted text-muted-foreground",
-                        )}
-                      >
+                      <Badge variant={published ? "default" : "secondary"}>
                         {published ? "Published" : "Draft"}
                       </Badge>
                       <LessonCardActions

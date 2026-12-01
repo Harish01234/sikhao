@@ -109,7 +109,7 @@ export function VideoPlayer({ url, title }: { url: string; title: string }) {
           onChange={(event) => seek(Number(event.target.value))}
           className="h-1 w-full cursor-pointer accent-primary"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             size="icon"
@@ -122,30 +122,27 @@ export function VideoPlayer({ url, title }: { url: string; title: string }) {
           <p className="min-w-16 text-sm text-muted-foreground">
             {clock(time)} / {clock(duration)}
           </p>
-          <div className="ml-auto flex items-center gap-2">
+          {fullscreen ? (
             <Button
               type="button"
               variant="outline"
-              className="h-11"
-              aria-label="Fullscreen"
+              className="h-11 w-full sm:ml-auto sm:w-auto"
+              onClick={() => void exitFullscreen()}
+            >
+              <Minimize2 />
+              Exit fullscreen
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full sm:ml-auto sm:w-auto"
               onClick={() => void enterFullscreen()}
-              disabled={fullscreen}
             >
               <Maximize2 />
               Fullscreen
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11"
-              aria-label="Exit fullscreen"
-              onClick={() => void exitFullscreen()}
-              disabled={!fullscreen}
-            >
-              <Minimize2 />
-              Minimize
-            </Button>
-          </div>
+          )}
         </div>
       </div>
     </div>

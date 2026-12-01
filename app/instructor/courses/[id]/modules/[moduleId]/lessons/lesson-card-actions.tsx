@@ -56,14 +56,15 @@ export function LessonCardActions({
   }
 
   return (
-    <div className="flex flex-col items-end gap-2">
-      <div className="flex items-center gap-2">
+    <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:items-end">
+      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
         <Link
           href={`/instructor/courses/${courseId}/modules/${moduleId}/lessons/${lessonId}/edit`}
           aria-label={`Edit ${title}`}
-          className={cn(buttonVariants({ variant: "outline" }), "size-11")}
+          className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full sm:w-auto")}
         >
           <Pencil />
+          Edit
         </Link>
         <AlertDialog open={open} onOpenChange={setOpen}>
           <Button
@@ -72,9 +73,10 @@ export function LessonCardActions({
             aria-label={`Delete ${title}`}
             disabled={pending}
             onClick={() => setOpen(true)}
-            className="size-11 text-foreground transition-colors duration-150 hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+            className="h-11 w-full text-foreground transition-colors duration-150 hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive sm:w-auto"
           >
             <Trash2 />
+            Delete
           </Button>
           <AlertDialogContent>
             <AlertDialogHeader>

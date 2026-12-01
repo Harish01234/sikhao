@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import {
@@ -166,15 +167,21 @@ export function UsersTable({
     <div className="flex flex-col gap-4">
       <form
         onSubmit={onSearch}
-        className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+        className="flex w-full flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end"
       >
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search by name or email"
-          className="w-full sm:max-w-sm"
-          aria-label="Search people"
-        />
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:max-w-sm">
+          <Label htmlFor="people-search">Search</Label>
+          <Input
+            id="people-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by name or email"
+            className="w-full"
+            aria-label="Search people"
+          />
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:w-40">
+          <Label htmlFor="people-role">Role</Label>
         <Select
           items={roleFilterItems}
           value={roleFilter}
@@ -186,7 +193,7 @@ export function UsersTable({
             void load({ search, page: 0, role: next, status: statusFilter });
           }}
         >
-          <SelectTrigger className="w-full sm:w-40" aria-label="Filter by role">
+          <SelectTrigger id="people-role" className="w-full" aria-label="Filter by role">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -197,6 +204,9 @@ export function UsersTable({
             ))}
           </SelectContent>
         </Select>
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:w-36">
+          <Label htmlFor="people-status">Status</Label>
         <Select
           items={statusFilterItems}
           value={statusFilter}
@@ -207,7 +217,7 @@ export function UsersTable({
             void load({ search, page: 0, role: roleFilter, status: next });
           }}
         >
-          <SelectTrigger className="w-full sm:w-36" aria-label="Filter by status">
+          <SelectTrigger id="people-status" className="w-full" aria-label="Filter by status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -218,13 +228,19 @@ export function UsersTable({
             ))}
           </SelectContent>
         </Select>
-        <div className="flex gap-2">
-          <Button type="submit" disabled={loading}>
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:w-auto">
+          <p className="text-sm text-muted-foreground">
+            Page {page + 1} of {Math.max(1, Math.ceil(total / pageSize))}
+          </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button type="submit" className="w-full sm:w-auto" disabled={loading}>
             Search
           </Button>
           <Button
             type="button"
             variant="outline"
+            className="w-full sm:w-auto"
             disabled={loading || page === 0}
             onClick={() =>
               load({ search, page: page - 1, role: roleFilter, status: statusFilter })
@@ -235,6 +251,7 @@ export function UsersTable({
           <Button
             type="button"
             variant="outline"
+            className="w-full sm:w-auto"
             disabled={loading || !hasNext}
             onClick={() =>
               load({ search, page: page + 1, role: roleFilter, status: statusFilter })
@@ -242,6 +259,7 @@ export function UsersTable({
           >
             Next
           </Button>
+        </div>
         </div>
       </form>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
