@@ -1,5 +1,6 @@
 import { AppShell, type AppNavItem } from "@/components/layout/app-sidebar"
 import { requireRole } from "@/lib/auth-redirect"
+import { profileImageUrl } from "@/lib/instructor-files"
 
 const items: AppNavItem[] = [
   { title: "Dashboard", href: "/admin/dashboard" },
@@ -14,6 +15,7 @@ export default async function AdminLayout({
   children: React.ReactNode
 }) {
   const session = await requireRole("admin")
+  const image = await profileImageUrl(session.user.image ?? null)
 
   return (
     <AppShell
@@ -22,7 +24,7 @@ export default async function AdminLayout({
       user={{
         name: session.user.name,
         email: session.user.email,
-        image: session.user.image ?? null,
+        image,
         role: "admin",
       }}
     >

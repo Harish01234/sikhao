@@ -1,5 +1,6 @@
 import { AppShell, type AppNavItem } from "@/components/layout/app-sidebar"
 import { requireRole } from "@/lib/auth-redirect"
+import { profileImageUrl } from "@/lib/instructor-files"
 
 const items: AppNavItem[] = [
   { title: "Dashboard", href: "/learner/dashboard" },
@@ -13,6 +14,7 @@ export default async function LearnerLayout({
   children: React.ReactNode
 }) {
   const session = await requireRole("learner")
+  const image = await profileImageUrl(session.user.image ?? null)
 
   return (
     <AppShell
@@ -21,7 +23,7 @@ export default async function LearnerLayout({
       user={{
         name: session.user.name,
         email: session.user.email,
-        image: session.user.image ?? null,
+        image,
         role: "learner",
       }}
     >

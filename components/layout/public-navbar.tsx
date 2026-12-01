@@ -16,6 +16,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { resolveProfileImage } from "@/app/(public)/instructors/[slug]/actions"
 import { authClient } from "@/lib/auth-client"
 import { isAppRole } from "@/lib/auth-role"
 import { cn } from "@/lib/utils"
@@ -25,7 +26,30 @@ export function PublicNavbar() {
   const coursesCurrent = pathname === "/course" || pathname.startsWith("/course/")
   const [open, setOpen] = React.useState(false)
   const { data: session, isPending } = authClient.useSession()
-  const user = !isPending && session ? accountUser(session.user) : null
+  const account = !isPending && session ? accountUser(session.user) : null
+  const [image, setImage] = React.useState<string | null>(account?.image ?? null)
+
+  React.useEffect(() => {
+    const next = account?.image ?? null
+
+    if (!next?.startsWith("profile/")) {
+      setImage(next)
+      return
+    }
+
+    let alive = true
+    void resolveProfileImage(next).then((signed) => {
+      if (alive) {
+        setImage(signed)
+      }
+    })
+
+    return () => {
+      alive = false
+    }
+  }, [account?.image])
+
+  const user = account ? { ...account, image } : null
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">

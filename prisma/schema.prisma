@@ -24,9 +24,10 @@ model User {
   banReason  String?
   banExpires DateTime?
 
-  coursesTaught  Course[]
-  enrollments    CourseEnrollment[]
-  lessonProgress LessonProgress[]
+  coursesTaught      Course[]
+  enrollments        CourseEnrollment[]
+  lessonProgress     LessonProgress[]
+  instructorProfile  InstructorProfile?
 
   @@unique([email])
   @@map("user")
@@ -96,6 +97,34 @@ enum EnrollmentStatus {
   active
   completed
   cancelled
+}
+
+model InstructorProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  slug           String  @unique
+  headline       String?
+  bio            String? @db.Text
+  introVideoUrl  String?
+
+  expertise       String[]
+  languages       String[]
+  experienceYears Int?
+
+  website  String?
+  linkedin String?
+  github   String?
+  youtube  String?
+  twitter  String?
+
+  isPublic Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("instructor_profile")
 }
 
 model Course {

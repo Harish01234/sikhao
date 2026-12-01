@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, LayoutDashboardIcon, Users } from "lucide-react"
+import { BookOpen, LayoutDashboardIcon, UserRound, Users } from "lucide-react"
 
 import { AccountMenu, type AccountUser } from "@/components/layout/account-menu"
 import { BrandLogo } from "@/components/layout/brand-logo"
@@ -30,6 +30,10 @@ function navIcon(title: string) {
 
   if (title === "People") {
     return Users
+  }
+
+  if (title === "Profile") {
+    return UserRound
   }
 
   return LayoutDashboardIcon
@@ -82,6 +86,10 @@ function sectionName(pathname: string) {
 
   if (pathname.startsWith("/instructor/courses")) {
     return "Courses"
+  }
+
+  if (pathname.startsWith("/instructor/profile")) {
+    return "Profile"
   }
 
   return "Dashboard"
