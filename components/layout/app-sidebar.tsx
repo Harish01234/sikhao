@@ -64,12 +64,11 @@ function AppSidebar({
   user: AccountUser
 }) {
   const pathname = usePathname()
-  const homeHref = items[0]?.href ?? "/"
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <Link href={homeHref} className="flex items-center rounded-md px-2 py-1">
+        <Link href="/" className="flex items-center rounded-md px-2 py-1">
           <span className="group-data-[collapsible=icon]:hidden">
             <BrandLogo />
           </span>

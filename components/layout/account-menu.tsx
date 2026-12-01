@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOutIcon } from "lucide-react";
+import { LayoutDashboardIcon, LogOutIcon } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { roleLabel, type AppRole } from "@/lib/auth-role";
+import { dashboardPath, roleLabel, type AppRole } from "@/lib/auth-role";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -122,6 +123,15 @@ function AccountMenuContent({
         </DropdownMenuLabel>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
+      {user.role ? (
+        <DropdownMenuItem
+          className="px-2 py-2"
+          render={<Link href={dashboardPath(user.role)} />}
+        >
+          <LayoutDashboardIcon />
+          Dashboard
+        </DropdownMenuItem>
+      ) : null}
       <DropdownMenuItem
         variant="destructive"
         className="px-2 py-2"

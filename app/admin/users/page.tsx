@@ -21,7 +21,7 @@ export default async function AdminUsersPage() {
         </CardHeader>
         <CardContent>
           {"error" in result ? (
-            <AdminLoadError message={result.error} />
+            <AdminLoadError message={result.error ?? "Could not load people."} />
           ) : (
             <UsersTable
               initialUsers={result.users}
