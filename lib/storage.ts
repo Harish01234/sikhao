@@ -31,7 +31,7 @@ function bucket() {
   return required("STORAGE_BUCKET");
 }
 
-export async function createUploadUrl(key: string, contentType: string) {
+export async function createUploadUrl(key: string, contentType: string, expiresIn = 60 * 10) {
   const url = await getSignedUrl(
     storage,
     new PutObjectCommand({
@@ -39,7 +39,7 @@ export async function createUploadUrl(key: string, contentType: string) {
       Key: key,
       ContentType: contentType,
     }),
-    { expiresIn: 60 * 10 },
+    { expiresIn },
   );
 
   return { url, key };

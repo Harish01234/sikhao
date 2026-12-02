@@ -15,13 +15,14 @@ import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { scormFolder, scormZipKey, videoKey } from "@/lib/lesson-files";
+import { SCORM_MAX_ZIP_BYTES, videoKey } from "@/lib/lesson-files";
+import { uploadScormPackage } from "@/lib/scorm-upload";
 import { cn } from "@/lib/utils";
 import { lessonSchema, type LessonInput } from "@/zodschemas/lesson-schema";
 
 import {
   createLesson,
-  prepareScormUpload,
+  prepareScormFileUploads,
   prepareVideoUpload,
   saveScormLesson,
   saveVideoLesson,
@@ -73,8 +74,8 @@ function LessonFields({
   const [phase, setPhase] = useState<"idle" | "saving" | "uploading" | "processing">("idle");
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [videoPath, setVideoPath] = useState<string | null>(null);
-  const [scormStep, setScormStep] = useState<"upload" | "extract" | "done" | null>(null);
-  const [scormPaths, setScormPaths] = useState<{ folder: string; zipKey: string } | null>(null);
+  const [scormStep, setScormStep] = useState<"upload" | "save" | "done" | null>(null);
+  const [scormProgress, setScormProgress] = useState<{ done: number; total: number } | null>(null);
   const [scormSaved, setScormSaved] = useState<{ fileCount: number; entryPoint: string } | null>(null);
   const form = useForm<LessonInput>({
     resolver: zodResolver(lessonSchema),
@@ -115,6 +116,11 @@ function LessonFields({
       return;
     }
 
+    if (file && values.type === "scorm" && file.size > SCORM_MAX_ZIP_BYTES) {
+      report("Choose a SCORM zip under 300 MB.");
+      return;
+    }
+
     let done = false;
 
     try {
@@ -122,7 +128,7 @@ function LessonFields({
       setUploadPercent(null);
       setVideoPath(null);
       setScormStep(null);
-      setScormPaths(null);
+      setScormProgress(null);
       setScormSaved(null);
       const id = await saveLessonRow(courseId, moduleId, lessonId, values);
       setLessonId(id);
@@ -150,22 +156,22 @@ function LessonFields({
       }
 
       if (file && values.type === "scorm") {
-        const upload = await prepareScormUpload(courseId, moduleId, id);
-
-        if ("error" in upload) {
-          report(upload.error);
-          return;
-        }
-
-        setScormPaths({ folder: scormFolder(id), zipKey: scormZipKey(id) });
         setScormStep("upload");
+        setScormProgress({ done: 0, total: 0 });
         setUploadPercent(0);
         setPhase("uploading");
-        await putFile(upload.url, file, "application/zip", setUploadPercent);
+        const paths = await uploadScormPackage(
+          file,
+          (batch) => prepareScormFileUploads(courseId, moduleId, id, batch),
+          (done, total) => {
+            setScormProgress({ done, total });
+            setUploadPercent(total === 0 ? 0 : Math.min(100, Math.round((done / total) * 100)));
+          },
+        );
         setUploadPercent(100);
-        setScormStep("extract");
+        setScormStep("save");
         setPhase("processing");
-        const saved = await saveScormLesson(courseId, moduleId, id);
+        const saved = await saveScormLesson(courseId, moduleId, id, paths);
 
         if ("error" in saved) {
           report(saved.error);
@@ -197,7 +203,7 @@ function LessonFields({
         ? type === "scorm"
           ? scormStep === "done"
             ? "Package saved"
-            : "Unzipping package..."
+            : "Saving lesson..."
           : "Saving file..."
         : phase === "saving"
           ? "Saving..."
@@ -252,7 +258,7 @@ function LessonFields({
                           setUploadPercent(null);
                           setVideoPath(null);
                           setScormStep(null);
-                          setScormPaths(null);
+                          setScormProgress(null);
                           setScormSaved(null);
                         }
                       }}
@@ -295,7 +301,7 @@ function LessonFields({
                     : type === "scorm"
                       ? hasFile
                         ? "A SCORM package is already saved. Choose a new zip to replace it."
-                        : "Zip file with the SCORM manifest inside."
+                        : "Zip file up to 300 MB, with the SCORM manifest inside."
                       : hasFile
                         ? "A video is already saved. Choose a new MP4 to replace it."
                         : "MP4 file."}
@@ -306,10 +312,11 @@ function LessonFields({
                 {type === "video" && videoPath && uploadPercent !== null ? (
                   <UploadProgress label="Uploading the file" percent={uploadPercent} />
                 ) : null}
-                {type === "scorm" && scormStep && scormPaths ? (
+                {type === "scorm" && scormStep ? (
                   <ScormUploadLog
                     step={scormStep}
-                    percent={uploadPercent ?? 0}
+                    done={scormProgress?.done ?? 0}
+                    total={scormProgress?.total ?? 0}
                     saved={scormSaved}
                   />
                 ) : null}
@@ -437,42 +444,47 @@ function UploadProgress({
 
 function ScormUploadLog({
   step,
-  percent,
+  done,
+  total,
   saved,
 }: {
-  step: "upload" | "extract" | "done";
-  percent: number;
+  step: "upload" | "save" | "done";
+  done: number;
+  total: number;
   saved: { fileCount: number; entryPoint: string } | null;
 }) {
   const uploadState = step === "upload" ? "active" : "done";
-  const extractState = step === "upload" ? "waiting" : step === "extract" ? "active" : "done";
+  const saveState = step === "upload" ? "waiting" : step === "save" ? "active" : "done";
+  const percent = total === 0 ? 0 : Math.min(100, Math.round((done / total) * 100));
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/40 p-4" aria-live="polite">
       <ScormStep
         number="1"
         state={uploadState}
-        title="Uploading the file"
+        title="Uploading the files"
         body={
           uploadState === "active"
-            ? "The package is leaving your browser."
-            : "The package has been uploaded."
+            ? total === 0
+              ? "Reading the package."
+              : `${done} of ${total} files uploaded.`
+            : "The files have been uploaded."
         }
       >
         <Progress value={uploadState === "active" ? percent : 100}>
-          <ProgressLabel className="sr-only">Zip upload</ProgressLabel>
+          <ProgressLabel className="sr-only">File upload</ProgressLabel>
           <ProgressValue>{() => `${uploadState === "active" ? percent : 100}%`}</ProgressValue>
         </Progress>
       </ScormStep>
       <ScormStep
         number="2"
-        state={extractState}
+        state={saveState}
         title="Saving the lesson"
         body={
-          extractState === "waiting"
-            ? "This starts after the package is uploaded."
-            : extractState === "active"
-              ? "The lesson files are being saved."
+          saveState === "waiting"
+            ? "This starts after the files are uploaded."
+            : saveState === "active"
+              ? "The start file is being saved."
               : saved
                 ? `${saved.fileCount} files saved. The lesson is ready.`
                 : "The lesson is saved."

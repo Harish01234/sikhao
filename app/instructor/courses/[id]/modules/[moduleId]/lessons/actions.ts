@@ -1,11 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Open } from "unzipper";
 import { z } from "zod";
 
 import { getAuthSession } from "@/lib/auth-redirect";
-import { scormFileKey, scormFolder, scormZipKey, videoKey } from "@/lib/lesson-files";
+import {
+  SCORM_MAX_FILES,
+  SCORM_SIGN_BATCH,
+  scormContentType,
+  scormFileKey,
+  scormFolder,
+  scormPackagePath,
+  videoKey,
+} from "@/lib/lesson-files";
 import { readScormManifest } from "@/lib/scorm-manifest";
 import {
   createUploadUrl,
@@ -13,8 +20,8 @@ import {
   deleteObject,
   listKeys,
   objectExists,
+  objectHead,
   readObject,
-  writeObject,
 } from "@/lib/storage";
 import { prisma } from "@/src/lib/prisma";
 import { lessonSchema } from "@/zodschemas/lesson-schema";
@@ -198,35 +205,92 @@ export async function saveVideoLesson(
   return { ok: true };
 }
 
-export async function prepareScormUpload(courseId: string, moduleId: string, lessonId: string) {
+const scormUploadPaths = z.array(z.string().min(1).max(1024)).min(1).max(SCORM_SIGN_BATCH);
+const scormPackagePaths = z.array(z.string().min(1).max(1024)).min(1).max(SCORM_MAX_FILES);
+
+type ScormUploadLinks = {
+  uploads: { path: string; url: string; contentType: string }[];
+};
+
+type ScormLessonSave = {
+  ok: true;
+  folder: string;
+  entryPoint: string;
+  fileCount: number;
+};
+
+export async function prepareScormFileUploads(
+  courseId: string,
+  moduleId: string,
+  lessonId: string,
+  paths: unknown,
+): Promise<ScormUploadLinks | { error: string }> {
   const owned = await ownedLesson(courseId, moduleId, lessonId);
 
   if (!owned.ok) {
-    return { error: owned.error };
+    return { error: owned.error ?? "That lesson was not found." };
   }
 
   if (owned.lesson.type !== "scorm") {
     return { error: "That lesson is not SCORM." };
   }
 
-  return createUploadUrl(scormZipKey(owned.lesson.id), "application/zip");
+  const parsed = scormUploadPaths.safeParse(paths);
+
+  if (!parsed.success) {
+    return { error: "The SCORM package could not be prepared." };
+  }
+
+  const uploads = [];
+  const seen = new Set<string>();
+
+  for (const raw of parsed.data) {
+    const path = scormPackagePath(raw);
+
+    if (!path || path !== raw || seen.has(path)) {
+      return { error: "That file path is not allowed." };
+    }
+
+    seen.add(path);
+
+    const contentType = scormContentType(path);
+    const upload = await createUploadUrl(scormFileKey(owned.lesson.id, path), contentType, 60 * 60);
+    uploads.push({ path, url: upload.url, contentType });
+  }
+
+  return { uploads };
 }
 
-export async function saveScormLesson(courseId: string, moduleId: string, lessonId: string) {
+export async function saveScormLesson(
+  courseId: string,
+  moduleId: string,
+  lessonId: string,
+  paths: unknown,
+): Promise<ScormLessonSave | { error: string }> {
   const owned = await ownedLesson(courseId, moduleId, lessonId);
 
   if (!owned.ok) {
-    return { error: owned.error };
+    return { error: owned.error ?? "That lesson was not found." };
   }
 
   if (owned.lesson.type !== "scorm") {
     return { error: "That lesson is not SCORM." };
   }
 
-  let stored: Awaited<ReturnType<typeof storeScormPackage>>;
+  const parsed = scormPackagePaths.safeParse(paths);
+
+  if (!parsed.success) {
+    return { error: "The SCORM package could not be saved." };
+  }
+
+  const accepted = acceptedScormPaths(parsed.data);
+
+  if ("error" in accepted) {
+    return { error: accepted.error };
+  }
 
   try {
-    stored = await storeScormPackage(owned.lesson.id);
+    const stored = await readStoredScormPackage(owned.lesson.id, accepted.paths);
 
     await prisma.scormLesson.upsert({
       where: { lessonId: owned.lesson.id },
@@ -247,17 +311,21 @@ export async function saveScormLesson(courseId: string, moduleId: string, lesson
       await prisma.videoLesson.delete({ where: { lessonId: owned.lesson.id } });
       await deleteObject(videoKey(owned.lesson.id));
     }
+
+    const uploaded = new Set(accepted.paths.map((path) => scormFileKey(owned.lesson.id, path)));
+    const existing = await listKeys(stored.packageUrl);
+    await deleteKeys(existing.filter((key) => !uploaded.has(key)));
+
+    revalidatePath(lessonsPath(owned.course.id, owned.module.id));
+    return {
+      ok: true as const,
+      folder: stored.packageUrl,
+      entryPoint: stored.entryPoint,
+      fileCount: accepted.paths.length,
+    };
   } catch (error) {
     return { error: scormError(error) };
   }
-
-  revalidatePath(lessonsPath(owned.course.id, owned.module.id));
-  return {
-    ok: true as const,
-    folder: stored.packageUrl,
-    entryPoint: stored.entryPoint,
-    fileCount: stored.fileCount,
-  };
 }
 
 export async function deleteLesson(courseId: string, moduleId: string, lessonId: string) {
@@ -282,65 +350,53 @@ export async function deleteLesson(courseId: string, moduleId: string, lessonId:
   return { ok: true };
 }
 
-async function storeScormPackage(lessonId: string) {
-  const zipKey = scormZipKey(lessonId);
-  const folder = scormFolder(lessonId);
-  let zip: Buffer;
+function acceptedScormPaths(paths: string[]): { paths: string[] } | { error: string } {
+  const accepted: string[] = [];
+  const seen = new Set<string>();
 
-  try {
-    zip = await readObject(zipKey);
-  } catch (error) {
-    if (error instanceof Error && error.message === "That file was not found.") {
-      throw new Error("Upload the SCORM package first.");
+  for (const raw of paths) {
+    const path = scormPackagePath(raw);
+
+    if (!path || path !== raw || seen.has(path)) {
+      return { error: "That file path is not allowed." };
     }
 
-    throw error;
+    seen.add(path);
+    accepted.push(path);
   }
 
-  let directory;
+  return { paths: accepted };
+}
 
-  try {
-    directory = await Open.buffer(zip);
-  } catch {
-    throw new Error("The SCORM package could not be opened.");
-  }
+async function readStoredScormPackage(lessonId: string, paths: string[]) {
+  const manifestPath = paths
+    .filter((path) => path.split("/").pop()?.toLowerCase() === "imsmanifest.xml")
+    .sort((a, b) => a.length - b.length)[0];
 
-  const files = directory.files.filter((file) => file.type === "File" && isPackageFile(file.path));
-  const manifestFile = files
-    .filter((file) => fileName(file.path) === "imsmanifest.xml")
-    .sort((a, b) => a.path.length - b.path.length)[0];
-
-  if (!manifestFile) {
+  if (!manifestPath) {
     throw new Error("The SCORM package has no manifest.");
   }
 
-  const manifest = readScormManifest((await manifestFile.buffer()).toString("utf8"));
-  const entryPoint = joinPath(directoryOf(manifestFile.path), manifest.entryPoint);
-  const entries = files.map((file) => ({
-    file,
-    path: normalizePath(file.path),
-    key: scormFileKey(lessonId, normalizePath(file.path)),
-  }));
+  const manifestKey = scormFileKey(lessonId, manifestPath);
+  const head = await objectHead(manifestKey);
 
-  if (!entries.some((entry) => entry.path === entryPoint)) {
+  if (!head || head.size > 1024 * 1024) {
+    throw new Error("The SCORM package has no manifest.");
+  }
+
+  const manifest = readScormManifest((await readObject(manifestKey)).toString("utf8"));
+  const slash = manifestPath.lastIndexOf("/");
+  const directory = slash === -1 ? "" : manifestPath.slice(0, slash);
+  const entryPoint = directory ? `${directory}/${manifest.entryPoint}` : manifest.entryPoint;
+
+  if (!paths.includes(entryPoint) || !(await objectExists(scormFileKey(lessonId, entryPoint)))) {
     throw new Error("The SCORM package has no start file.");
   }
 
-  const uploaded = new Set<string>([zipKey]);
-
-  for (const entry of entries) {
-    await writeObject(entry.key, await entry.file.buffer(), contentTypeFor(entry.path));
-    uploaded.add(entry.key);
-  }
-
-  const existing = await listKeys(folder);
-  await deleteKeys(existing.filter((key) => !uploaded.has(key)));
-
   return {
-    packageUrl: folder,
+    packageUrl: scormFolder(lessonId),
     entryPoint,
     scormVersion: manifest.scormVersion,
-    fileCount: entries.length,
   };
 }
 
@@ -350,51 +406,4 @@ function scormError(error: unknown) {
   }
 
   return "The SCORM package could not be saved.";
-}
-
-function isPackageFile(path: string) {
-  const parts = normalizePath(path).split("/");
-  return parts.every((part) => part && part !== "__MACOSX" && !part.startsWith("."));
-}
-
-function normalizePath(path: string) {
-  return path.replaceAll("\\", "/").replace(/^\/+/, "");
-}
-
-function fileName(path: string) {
-  return normalizePath(path).split("/").pop()?.toLowerCase();
-}
-
-function directoryOf(path: string) {
-  const clean = normalizePath(path);
-  const slash = clean.lastIndexOf("/");
-  return slash === -1 ? "" : clean.slice(0, slash);
-}
-
-function joinPath(directory: string, file: string) {
-  return directory ? `${directory}/${file}` : file;
-}
-
-function contentTypeFor(path: string) {
-  const extension = path.split(".").pop()?.toLowerCase();
-  const types: Record<string, string> = {
-    html: "text/html",
-    htm: "text/html",
-    js: "text/javascript",
-    css: "text/css",
-    json: "application/json",
-    xml: "application/xml",
-    png: "image/png",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    gif: "image/gif",
-    svg: "image/svg+xml",
-    mp4: "video/mp4",
-    mp3: "audio/mpeg",
-    pdf: "application/pdf",
-    woff: "font/woff",
-    woff2: "font/woff2",
-  };
-
-  return types[extension ?? ""] ?? "application/octet-stream";
 }
