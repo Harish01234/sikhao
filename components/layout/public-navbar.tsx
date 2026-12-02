@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils"
 export function PublicNavbar() {
   const pathname = usePathname()
   const coursesCurrent = pathname === "/course" || pathname.startsWith("/course/")
+  const instructorsCurrent = pathname === "/instructors" || pathname.startsWith("/instructors/")
   const [open, setOpen] = React.useState(false)
   const { data: session, isPending } = authClient.useSession()
   const account = !isPending && session ? accountUser(session.user) : null
@@ -67,6 +68,16 @@ export function PublicNavbar() {
             )}
           >
             Courses
+          </Link>
+          <Link
+            href="/instructors"
+            aria-current={instructorsCurrent ? "page" : undefined}
+            className={cn(
+              "px-2.5 text-sm font-medium",
+              instructorsCurrent ? "text-primary" : "text-foreground",
+            )}
+          >
+            Instructors
           </Link>
           <ThemeToggle />
           {user ? (
@@ -115,6 +126,18 @@ export function PublicNavbar() {
                   )}
                 >
                   Courses
+                </Link>
+                <Link
+                  href="/instructors"
+                  aria-current={instructorsCurrent ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    buttonVariants({ variant: "ghost" }),
+                    "justify-start",
+                    instructorsCurrent && "text-primary",
+                  )}
+                >
+                  Instructors
                 </Link>
                 {user ? (
                   <AccountMenu user={user} trigger="sheet" />

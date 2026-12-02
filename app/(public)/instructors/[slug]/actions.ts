@@ -35,6 +35,31 @@ function isSlugTaken(error: unknown) {
   );
 }
 
+export async function listPublicInstructors() {
+  const profiles = await prisma.instructorProfile.findMany({
+    where: { isPublic: true },
+    orderBy: { user: { name: "asc" } },
+    select: {
+      slug: true,
+      headline: true,
+      expertise: true,
+      experienceYears: true,
+      user: { select: { name: true, image: true } },
+    },
+  });
+
+  return Promise.all(
+    profiles.map(async (profile) => ({
+      slug: profile.slug,
+      name: profile.user.name,
+      headline: profile.headline,
+      expertise: profile.expertise.slice(0, 3),
+      experienceYears: profile.experienceYears,
+      imageUrl: await profileImageUrl(profile.user.image),
+    })),
+  );
+}
+
 export async function getInstructorProfile(slug: string) {
   const profile = await prisma.instructorProfile.findUnique({
     where: { slug },
@@ -73,7 +98,28 @@ export async function getInstructorProfile(slug: string) {
     isOwner,
     imageUrl: await profileImageUrl(profile.user.image),
     videoUrl: profile.introVideoUrl ? await createPlaybackUrl(profile.introVideoUrl) : null,
+    courses: await instructorCourses(profile.userId),
   };
+}
+
+async function instructorCourses(instructorId: string) {
+  const courses = await prisma.course.findMany({
+    where: { instructorId },
+    orderBy: { title: "asc" },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      price: true,
+    },
+  });
+
+  return courses.map((course) => ({
+    id: course.id,
+    title: course.title,
+    description: course.description ?? "",
+    price: Number(course.price),
+  }));
 }
 
 export async function getMyInstructorProfile() {

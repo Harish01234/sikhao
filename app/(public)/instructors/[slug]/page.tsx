@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 
 import { getInstructorProfile } from "./actions";
+import { InstructorCourses } from "./instructor-courses";
 import { Footer } from "../../footer";
 import { VideoPlayer } from "@/app/learner/courses/[courseId]/lessons/[lessonId]/video-player";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -120,6 +121,8 @@ export default async function InstructorPublicProfilePage({
             ) : null}
           </div>
         ) : null}
+
+        <InstructorCourses courses={profile.courses} />
 
         {profile.bio ? (
           <Card className={cardClass}>
